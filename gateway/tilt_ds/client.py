@@ -8,7 +8,10 @@ from typing import Any
 import requests
 
 
-DEFAULT_TILT_NODE_URL = os.getenv("TILT_NODE_URL", "http://192.168.10.2/tilt.json")
+DEFAULT_TILT_NODE_URL = os.getenv(
+    "TILT_NODE_URL",
+    "http://b-softimax-arduino-tilt-0.maxiv.lu.se/tilt.json",
+)
 DEFAULT_REQUEST_TIMEOUT_S = float(os.getenv("TILT_REQUEST_TIMEOUT", "0.5"))
 DEFAULT_CACHE_TTL_S = float(os.getenv("TILT_CACHE_TTL", "0.1"))
 

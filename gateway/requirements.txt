@@ -1,2 +1,4 @@
 pytango
 requests
+PyQt6
+pyqtgraph

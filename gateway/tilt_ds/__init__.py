@@ -6,12 +6,38 @@ from .client import (
     TiltNodeClient,
     TiltSnapshot,
 )
+from .geometry import (
+    CORNER_ORDER,
+    ChamberPose,
+    DISPLAY_SOURCE_AVERAGE,
+    DISPLAY_SOURCE_SENSOR_A,
+    DISPLAY_SOURCE_SENSOR_B,
+    GeometryCalibration,
+    GeometryConfig,
+    SensorAxisConfig,
+    SensorPose,
+    build_chamber_pose,
+    capture_calibration,
+    select_display_pose,
+)
 
 __all__ = [
     "DEFAULT_CACHE_TTL_S",
     "DEFAULT_REQUEST_TIMEOUT_S",
     "DEFAULT_TILT_NODE_URL",
+    "CORNER_ORDER",
+    "ChamberPose",
+    "DISPLAY_SOURCE_AVERAGE",
+    "DISPLAY_SOURCE_SENSOR_A",
+    "DISPLAY_SOURCE_SENSOR_B",
+    "GeometryCalibration",
+    "GeometryConfig",
     "SensorReading",
+    "SensorAxisConfig",
+    "SensorPose",
     "TiltNodeClient",
     "TiltSnapshot",
+    "build_chamber_pose",
+    "capture_calibration",
+    "select_display_pose",
 ]

@@ -1,0 +1,8 @@
+name: chiara-tilt
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - pyqt6
+  - pyqtgraph
+  - requests
