@@ -1,11 +1,11 @@
-# CHIARA Tilt Gateway
+# CHIARA Tilt GUI
 
-This folder contains Python-side helpers for talking to the Portenta tilt node over HTTP.
+This folder contains the Python GUI, command-line tools, and helper modules for talking to the Portenta tilt node over HTTP.
 
 ## Install with Conda
 
 ```bash
-cd /Users/igobei/sources/chiara-tilt-node/gateway
+cd /Users/igobei/sources/chiara-tilt-node/gui
 conda env create -f environment.yml
 conda activate chiara-tilt
 ```
@@ -13,7 +13,7 @@ conda activate chiara-tilt
 If you already created the environment before this fix, update it with:
 
 ```bash
-cd /Users/igobei/sources/chiara-tilt-node/gateway
+cd /Users/igobei/sources/chiara-tilt-node/gui
 conda activate chiara-tilt
 conda install -c conda-forge pyqt6 pyqtgraph requests
 ```
@@ -24,12 +24,37 @@ If you want to come back to Tango later, add it on top of that environment:
 conda install -c conda-forge pytango
 ```
 
-## Quick test against the node
+## Run the GUI
 
-The firmware serves sensor data from `http://<board-ip>/tilt.json`. In the current MAX IV setup, the default hostname is `b-softimax-arduino-tilt-0.maxiv.lu.se`.
+The fastest way to start the viewer with the current SoftiMAX defaults is:
 
 ```bash
-cd /Users/igobei/sources/chiara-tilt-node/gateway
+cd /Users/igobei/sources/chiara-tilt-node/gui
+conda activate chiara-tilt
+python3 run_tilt_viewer.py
+```
+
+This uses:
+
+- hostname `b-softimax-arduino-tilt-0.maxiv.lu.se`
+- chamber length `76 mm`
+- chamber width `46 mm`
+- `sensor_A = upstream front`
+- `sensor_B = downstream back`
+- both sensors with `swap X/Y`, `X sign = +1`, `Y sign = -1`
+
+If you want to pass everything explicitly:
+
+```bash
+python3 run_tilt_viewer.py --url http://b-softimax-arduino-tilt-0.maxiv.lu.se --length-mm 76 --width-mm 46
+```
+
+## Quick test against the node
+
+The firmware serves sensor data from `http://<board-ip>/tilt.json`. In the current SoftiMAX setup, the default hostname is `b-softimax-arduino-tilt-0.maxiv.lu.se`.
+
+```bash
+cd /Users/igobei/sources/chiara-tilt-node/gui
 python3 run_tilt_ds.py --url http://b-softimax-arduino-tilt-0.maxiv.lu.se --pretty
 python3 run_tilt_ds.py --url http://b-softimax-arduino-tilt-0.maxiv.lu.se --watch --pretty --interval 0.5
 ```
@@ -41,7 +66,7 @@ export TILT_NODE_URL=http://b-softimax-arduino-tilt-0.maxiv.lu.se
 python3 run_tilt_ds.py --pretty
 ```
 
-## Launch the chamber viewer
+## GUI features
 
 The viewer is a Qt desktop app with:
 
@@ -55,7 +80,7 @@ The viewer is a Qt desktop app with:
 Run it like this:
 
 ```bash
-cd /Users/igobei/sources/chiara-tilt-node/gateway
+cd /Users/igobei/sources/chiara-tilt-node/gui
 conda activate chiara-tilt
 python3 run_tilt_viewer.py --url http://b-softimax-arduino-tilt-0.maxiv.lu.se --length-mm 76 --width-mm 46
 ```
@@ -64,7 +89,7 @@ You can change the chamber dimensions live inside the app. `Length` is the upstr
 
 The app also lets you flip or swap the displayed X/Y axes for each sensor in case the two SCL3300 boards were mounted with different orientation.
 
-By default the viewer assumes `sensor_A` sits at `upstream front`, `sensor_B` at `downstream back`, and both sensors use `swap X/Y`, `X sign = +1`, `Y sign = -1` so displayed `Pitch` and `Roll` match the current chamber setup.
+By default the viewer assumes `sensor_A` sits at `upstream front`, `sensor_B` at `downstream back`, and both sensors use `swap X/Y`, `X sign = +1`, `Y sign = -1` so displayed `Pitch` and `Roll` match the current SoftiMAX setup.
 
 ## Python API
 

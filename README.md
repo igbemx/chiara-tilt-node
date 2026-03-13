@@ -6,7 +6,7 @@ The current workflow is:
 
 1. `firmware/` runs on the Portenta H7 + Hat Carrier.
 2. The node exposes the latest sensor data over HTTP as `GET /tilt.json`.
-3. `gateway/` polls that endpoint and provides:
+3. `gui/` polls that endpoint and provides:
    - a command-line monitor
    - a PyQt chamber-motion viewer
    - a Python API that can later be reused by Tango
@@ -27,13 +27,13 @@ The sensor node has been used with the following logical sensor names:
 ## Repository Layout
 
 - `firmware/`: Portenta H7 firmware, PlatformIO project
-- `gateway/`: Python client, CLI tools, and PyQt viewer
+- `gui/`: Python client, CLI tools, and PyQt viewer
 - `webui/`: separate web UI experiments
 - `docs/`: additional notes
 
-## Current Validated Setup
+## Current SoftiMAX Setup
 
-These are the current project defaults baked into the code:
+These are the current SoftiMAX defaults baked into the code:
 
 - Hostname: `b-softimax-arduino-tilt-0.maxiv.lu.se`
 - Sensor positions:
@@ -133,14 +133,14 @@ Example JSON payload:
 }
 ```
 
-## Gateway and Viewer
+## GUI and Viewer
 
-The Python side lives in `gateway/`.
+The Python side lives in `gui/`.
 
-### Conda setup
+### Install the GUI with Conda
 
 ```bash
-cd /Users/igobei/sources/chiara-tilt-node/gateway
+cd /Users/igobei/sources/chiara-tilt-node/gui
 conda env create -f environment.yml
 conda activate chiara-tilt
 ```
@@ -148,7 +148,7 @@ conda activate chiara-tilt
 If the environment already exists and needs updating:
 
 ```bash
-cd /Users/igobei/sources/chiara-tilt-node/gateway
+cd /Users/igobei/sources/chiara-tilt-node/gui
 conda activate chiara-tilt
 conda install -c conda-forge pyqt6 pyqtgraph requests
 ```
@@ -159,10 +159,27 @@ Optional, for future Tango work:
 conda install -c conda-forge pytango
 ```
 
+### Run the GUI
+
+```bash
+cd /Users/igobei/sources/chiara-tilt-node/gui
+conda activate chiara-tilt
+python3 run_tilt_viewer.py
+```
+
+Or explicitly with the current SoftiMAX defaults:
+
+```bash
+python3 run_tilt_viewer.py \
+  --url http://b-softimax-arduino-tilt-0.maxiv.lu.se \
+  --length-mm 76 \
+  --width-mm 46
+```
+
 ### Quick CLI test
 
 ```bash
-cd /Users/igobei/sources/chiara-tilt-node/gateway
+cd /Users/igobei/sources/chiara-tilt-node/gui
 conda activate chiara-tilt
 python3 run_tilt_ds.py --pretty
 python3 run_tilt_ds.py --watch --pretty --interval 0.5
@@ -176,23 +193,6 @@ You can override that with:
 
 ```bash
 export TILT_NODE_URL=http://some-other-hostname-or-ip
-```
-
-### Launch the desktop viewer
-
-```bash
-cd /Users/igobei/sources/chiara-tilt-node/gateway
-conda activate chiara-tilt
-python3 run_tilt_viewer.py
-```
-
-Or explicitly:
-
-```bash
-python3 run_tilt_viewer.py \
-  --url http://b-softimax-arduino-tilt-0.maxiv.lu.se \
-  --length-mm 76 \
-  --width-mm 46
 ```
 
 ### Viewer features
@@ -282,6 +282,6 @@ cd /Users/igobei/sources/chiara-tilt-node/firmware
 
 ## Additional Notes
 
-- `gateway/README.md` contains gateway-specific notes
+- `gui/README.md` contains GUI-specific notes
 - `firmware/README.md` contains a shorter firmware-specific summary
-- the viewer defaults reflect the current MAX IV setup and can be changed later if the mechanics or sensor mounting change
+- the viewer defaults reflect the current SoftiMAX setup and can be changed later if the mechanics or sensor mounting change
