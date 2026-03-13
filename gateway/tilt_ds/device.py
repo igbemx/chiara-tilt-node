@@ -1,25 +1,57 @@
-import PyTango
-import requests
-import time
+from __future__ import annotations
 
-class TiltNodeDS(PyTango.Device_4Impl):
-    def init_device(self):
-        PyTango.Device_4Impl.init_device(self)
-        self.url = "http://tilt-node.local/tilt.json"
-        self.cache = None
-        self.cache_ttl = 0.1
-        self.last_fetch = 0
-        self.set_state(PyTango.DevState.ON)
+import os
 
-    def _get_data(self):
-        now = time.time()
-        if not self.cache or (now - self.last_fetch) > self.cache_ttl:
-            r = requests.get(self.url, timeout=0.2)
-            self.cache = r.json()
-            self.last_fetch = now
-        return self.cache
+from .client import DEFAULT_CACHE_TTL_S, DEFAULT_TILT_NODE_URL, TiltNodeClient
 
-    def read_angle_x(self, attr):
-        data = self._get_data()
-        vals = [s["angle_x_deg"] for s in data["sensors"]]
-        attr.set_value(vals, len(vals))
+try:
+    import PyTango
+except ImportError:  # pragma: no cover - optional dependency during local development
+    PyTango = None
+
+
+def _get_env_url() -> str:
+    return os.getenv("TILT_NODE_URL", DEFAULT_TILT_NODE_URL)
+
+
+if PyTango is not None:
+    class TiltNodeDS(PyTango.Device_4Impl):
+        def init_device(self):
+            PyTango.Device_4Impl.init_device(self)
+            self.client = TiltNodeClient(
+                url=_get_env_url(),
+                timeout_s=0.5,
+                cache_ttl_s=DEFAULT_CACHE_TTL_S,
+            )
+            self.set_state(PyTango.DevState.ON)
+
+        def _get_snapshot(self):
+            return self.client.get_snapshot()
+
+        def delete_device(self):
+            if hasattr(self, "client"):
+                self.client.close()
+
+        def read_angle_x(self, attr):
+            snapshot = self._get_snapshot()
+            values = [sensor.angle_x_deg for sensor in snapshot.sensors]
+            attr.set_value(values, len(values))
+
+        def read_angle_y(self, attr):
+            snapshot = self._get_snapshot()
+            values = [sensor.angle_y_deg for sensor in snapshot.sensors]
+            attr.set_value(values, len(values))
+
+        def read_angle_z(self, attr):
+            snapshot = self._get_snapshot()
+            values = [sensor.angle_z_deg for sensor in snapshot.sensors]
+            attr.set_value(values, len(values))
+
+        def read_temperature_c(self, attr):
+            snapshot = self._get_snapshot()
+            values = [sensor.temperature_c for sensor in snapshot.sensors]
+            attr.set_value(values, len(values))
+else:
+    class TiltNodeDS:
+        def __init__(self, *args, **kwargs):
+            raise RuntimeError("PyTango is required to use TiltNodeDS.")

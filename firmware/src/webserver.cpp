@@ -22,6 +22,18 @@ String ethernet_mac_address() {
     return Ethernet.macAddress();
 }
 
+int begin_static_ethernet(const NetworkConfig &network) {
+    return Ethernet.begin(
+        nullptr,
+        network.ip,
+        network.dns,
+        network.gateway,
+        network.subnet,
+        kConnectTimeoutMs,
+        kResponseTimeoutMs
+    );
+}
+
 String readLine(EthernetClient &client) {
     String line;
     while (client.connected()) {
@@ -183,26 +195,26 @@ bool connect_ethernet() {
     int result = 0;
     if (network.use_dhcp) {
         result = Ethernet.begin(nullptr, kConnectTimeoutMs, kResponseTimeoutMs);
+        if (result == 0 && network.fallback_to_static) {
+            Serial.print("Ethernet: DHCP unavailable, falling back to static IP ");
+            Serial.println(network.ip);
+            Ethernet.end();
+            result = begin_static_ethernet(network);
+        }
     } else {
-        result = Ethernet.begin(
-            nullptr,
-            network.ip,
-            network.dns,
-            network.gateway,
-            network.subnet,
-            kConnectTimeoutMs,
-            kResponseTimeoutMs
-        );
+        result = begin_static_ethernet(network);
     }
 
     if (result == 0) {
         Serial.println("Ethernet: failed to bring up the interface.");
         if (Ethernet.hardwareStatus() == EthernetNoHardware) {
             Serial.println("Ethernet: controller not detected on the Portenta carrier.");
-        } else if (Ethernet.linkStatus() == LinkOFF) {
-            Serial.println("Ethernet: cable/link is down.");
+        } else if (network.use_dhcp && network.fallback_to_static) {
+            Serial.println("Ethernet: DHCP failed and static fallback also failed.");
         } else if (network.use_dhcp) {
             Serial.println("Ethernet: DHCP did not assign an address.");
+        } else {
+            Serial.println("Ethernet: static IP configuration failed.");
         }
         return false;
     }

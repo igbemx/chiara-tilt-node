@@ -4,6 +4,7 @@
 
 struct NetworkConfig {
     bool use_dhcp;
+    bool fallback_to_static;
     IPAddress ip;
     IPAddress dns;
     IPAddress gateway;

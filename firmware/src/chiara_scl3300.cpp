@@ -17,7 +17,7 @@
 // Adjust these to the actual CS pins you will use on Portenta H7 + Hat.
 // For now, placeholders; you can change D10/D11 to whatever GPIOs you wired CS to.
 static const uint8_t SCL_CS_PINS[SCL_NUM_SENSORS] = {
-    D7,   // sensor 0 → sensor_A (wired to SPI1 CS on the HAT)
+    D7,   // sensor 0 → sensor_A chip select
     D5    // sensor 1 → sensor_B (pick any free GPIO you actually wire to)
 };
 
@@ -33,6 +33,13 @@ static SCL3300* g_devs[SCL_NUM_SENSORS];
 
 // Cached measurement values
 static Scl3300Sample g_samples[SCL_NUM_SENSORS];
+static uint32_t g_last_poll_ms[SCL_NUM_SENSORS];
+static uint32_t g_last_reset_ms[SCL_NUM_SENSORS];
+static uint8_t g_consecutive_failures[SCL_NUM_SENSORS];
+
+constexpr uint32_t kSensorPollIntervalMs = 100;
+constexpr uint32_t kResetCooldownMs = 250;
+constexpr uint8_t kFailureResetThreshold = 3;
 
 // ================================
 // Internal helpers
@@ -52,13 +59,6 @@ static void scl_init_sensor(size_t index)
     g_devs[index] = new SCL3300();
     auto &dev = *g_devs[index];
 
-    // Use the default Arduino SPI object on this core.
-    // Library signature: bool begin(SPIClass &spiPort, uint8_t csPin);
-    dev.begin(SPI, cs);
-
-    // Set measurement mode (default is 4; you can experiment later)
-    dev.setMode(4);
-
     // Initialize sample struct
     g_samples[index] = {
         .angle_x_deg    = 0.0f,
@@ -71,6 +71,16 @@ static void scl_init_sensor(size_t index)
         .last_update_ms = 0u,
         .valid          = false
     };
+
+    g_last_poll_ms[index] = 0u;
+    g_last_reset_ms[index] = 0u;
+    g_consecutive_failures[index] = 0u;
+
+    // The current Portenta core exposes a single Arduino SPI instance for this board.
+    if (!dev.begin(SPI, cs)) {
+        Serial.print("SCL3300 init failed for ");
+        Serial.println(SCL_IDS[index]);
+    }
 }
 
 // Update one sensor by reading the chip
@@ -81,6 +91,13 @@ static void scl_update_sensor(size_t index)
 
     auto &dev = *g_devs[index];
     auto &s   = g_samples[index];
+    uint32_t now = millis();
+
+    // Match the library examples: polling too aggressively leads to unstable reads.
+    if ((now - g_last_poll_ms[index]) < kSensorPollIntervalMs) {
+        return;
+    }
+    g_last_poll_ms[index] = now;
 
     // Library pattern: available() returns false if chip is not ready or in error
     if (dev.available()) {
@@ -98,13 +115,26 @@ static void scl_update_sensor(size_t index)
         // Temperature in °C (library returns double)
         s.temperature_C = static_cast<float>(dev.getCalculatedTemperatureCelsius());
 
-        s.last_update_ms = millis();
+        s.last_update_ms = now;
         s.valid          = true;
+        g_consecutive_failures[index] = 0u;
     }
     else {
-        // Sensor reported invalid/CRC/communication error — reset it
-        dev.reset();
-        s.valid = false;
+        ++g_consecutive_failures[index];
+
+        if (g_consecutive_failures[index] >= kFailureResetThreshold &&
+            (now - g_last_reset_ms[index]) >= kResetCooldownMs) {
+            Serial.print("SCL3300 read failed for ");
+            Serial.print(SCL_IDS[index]);
+            Serial.print(", resetting after ");
+            Serial.print(g_consecutive_failures[index]);
+            Serial.println(" consecutive failures.");
+
+            dev.reset();
+            g_last_reset_ms[index] = now;
+            g_consecutive_failures[index] = 0u;
+            s.valid = false;
+        }
     }
 }
 
